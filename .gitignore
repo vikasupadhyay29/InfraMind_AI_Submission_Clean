@@ -1,0 +1,16 @@
+# Secrets & Local Env
+.env
+.env.local
+*.pem
+*.key
+
+# Local SQLite & Caches
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+.DS_Store
+Thumbs.db

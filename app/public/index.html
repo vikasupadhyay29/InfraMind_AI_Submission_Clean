@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>InfraMind AI | Enterprise Infrastructure Knowledge &amp; Decision Agent</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #f8fafc; overflow-x: clip; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .glass { background: rgba(17, 24, 39, 0.9); border: 1px solid rgba(51, 65, 85, 0.7); }
+    .wave-bar { transition: height 0.18s ease; }
+    .pulse-voice { animation: pulse 1.3s infinite; }
+    @keyframes pulse { 0% { opacity: 0.75; } 50% { opacity: 1; } 100% { opacity: 0.75; } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-[#111827] border-b border-slate-700/80 px-5 py-3 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-40">
+    <div class="flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-white shadow">IM</div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-lg font-bold text-white">InfraMind AI</span>
+          <span class="text-slate-500">|</span>
+          <span id="headerTitle" class="text-sm font-semibold text-blue-300">1. Enterprise AI Command Dashboard</span>
+        </div>
+        <p class="text-[11px] text-slate-400">Vertex AI ModelRouter (4-Neon / 3.8-Flash / 3.8-Live) &bull; Read-Only Default</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-950/70 border border-teal-500/60">
+        <span class="text-emerald-200 font-semibold">OIDC:</span>
+        <select id="roleSelect" onchange="refreshAll()" class="bg-transparent text-emerald-100 font-semibold focus:outline-none cursor-pointer">
+          <option value="SRE_APPROVER" class="bg-slate-900" selected>Vikas Upadhyay (SRE_APPROVER)</option>
+          <option value="SRE_OPERATOR" class="bg-slate-900">Vikas Upadhyay (SRE_OPERATOR)</option>
+          <option value="VIEWER" class="bg-slate-900">Guest Analyst (VIEWER)</option>
+        </select>
+      </div>
+      <div id="modeBadge" class="px-3 py-1.5 rounded-lg bg-blue-950/70 border border-blue-500/60 text-blue-200 font-semibold">
+        Checking Gemini...
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 flex flex-col lg:flex-row">
+    <!-- Left Sidebar Navigation (Matches 5 Wireframes) -->
+    <aside class="w-full lg:w-64 bg-[#111827] border-b lg:border-b-0 lg:border-r border-slate-700/80 p-4 flex flex-col justify-between gap-4">
+      <nav class="flex lg:flex-col gap-2 overflow-x-auto">
+        <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn text-left px-3.5 py-2.5 rounded-lg text-xs font-semibold bg-blue-900/70 border border-blue-500 text-white whitespace-nowrap">1. AI Command Dashboard</button>
+        <button onclick="switchTab('voice')" id="nav-voice" class="nav-btn text-left px-3.5 py-2.5 rounded-lg text-xs font-medium text-slate-400 hover:bg-slate-800 whitespace-nowrap">2. Live Voice Console</button>
+        <button onclick="switchTab('incident')" id="nav-incident" class="nav-btn text-left px-3.5 py-2.5 rounded-lg text-xs font-medium text-slate-400 hover:bg-slate-800 whitespace-nowrap">3. Incident RCA Triage</button>
+        <button onclick="switchTab('search')" id="nav-search" class="nav-btn text-left px-3.5 py-2.5 rounded-lg text-xs font-medium text-slate-400 hover:bg-slate-800 whitespace-nowrap">4. Knowledge RAG Search</button>
+        <button onclick="switchTab('approval')" id="nav-approval" class="nav-btn text-left px-3.5 py-2.5 rounded-lg text-xs font-medium text-slate-400 hover:bg-slate-800 whitespace-nowrap flex items-center justify-between">
+          <span>5. Approval Gatekeeper</span>
+          <span id="navPendingDot" class="ml-2 px-1.5 py-0.5 rounded bg-amber-900 text-amber-300 text-[10px] hidden">0</span>
+        </button>
+      </nav>
+
+      <div class="hidden lg:block p-3.5 rounded-xl bg-[#1e293b] border border-slate-700 text-[11px] mono">
+        <div class="font-bold text-teal-400 mb-1.5">SYSTEM TELEMETRY</div>
+        <div id="sidebarTelemetry" class="text-slate-300 space-y-1">
+          <div>DB: SQLite Persistent</div>
+          <div>Docs: Loading...</div>
+          <div>Audit: Append-Only</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 p-5 max-w-[1440px] w-full mx-auto">
+
+      <!-- TAB 1: ENTERPRISE AI COMMAND DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel flex flex-col gap-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="p-4 rounded-xl bg-[#1e293b] border-2 border-red-500/80">
+            <div class="text-xs text-slate-400">Active SEV-1 Alerts</div>
+            <div class="text-xl font-bold text-white mt-1">1 Critical</div>
+            <div class="text-xs text-red-400 mt-1">payment-api (502 surge)</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#1e293b] border-2 border-emerald-500/80">
+            <div class="text-xs text-slate-400">Inference Engine</div>
+            <div id="kpiModel" class="text-xl font-bold text-white mt-1">gemini-3.8-flash</div>
+            <div id="kpiMode" class="text-xs text-emerald-400 mt-1">ModelRouter Active</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#1e293b] border-2 border-blue-500/80">
+            <div class="text-xs text-slate-400">Authorized Knowledge</div>
+            <div id="kpiDocs" class="text-xl font-bold text-white mt-1">0 Docs</div>
+            <div id="kpiRoleNote" class="text-xs text-blue-400 mt-1">SQL ACL Pre-Filtered</div>
+          </div>
+          <div class="p-4 rounded-xl bg-[#1e293b] border-2 border-amber-500/80 cursor-pointer" onclick="switchTab('approval')">
+            <div class="text-xs text-slate-400">Pending Human Gates</div>
+            <div id="kpiPending" class="text-xl font-bold text-white mt-1">0 Awaiting MFA</div>
+            <div class="text-xs text-amber-400 mt-1">Click to inspect Gatekeeper &rarr;</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <!-- Grounded Chat Copilot -->
+          <div class="col-span-12 xl:col-span-8 glass rounded-2xl flex flex-col h-[560px] overflow-hidden">
+            <div class="px-5 py-3 border-b border-slate-700 flex flex-wrap items-center justify-between gap-2 bg-[#111827]">
+              <span class="text-sm font-bold text-white">Grounded Operational Copilot</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="quickPrompt('Why did production payment-api fail?')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">Deployment Fail?</button>
+                <button onclick="quickPrompt('Find RDS PostgreSQL connection saturation troubleshooting procedure.')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">RDS Runbook</button>
+                <button onclick="quickPrompt('Explain the architecture of our AWS EKS infrastructure.')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">AWS EKS Arch</button>
+                <button onclick="quickPrompt('What happened in incident INC-84920 Redis eviction storm?')" class="text-[11px] px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600">Redis INC-84920</button>
+              </div>
+            </div>
+            <div id="chatMessages" class="flex-1 overflow-y-auto p-5 flex flex-col gap-3.5">
+              <div class="p-3.5 rounded-xl bg-[#1e293b] border border-slate-700 text-sm text-slate-200 max-w-[90%]">
+                <div class="font-bold text-teal-400 mb-1">InfraMind Agent Ready</div>
+                Ask questions via text or voice. Try switching <b>OIDC Role</b> in the top bar to <b>VIEWER</b> to see restricted incident post-mortems disappear immediately via pre-retrieval ACL enforcement.
+              </div>
+            </div>
+            <form onsubmit="handleSend(event)" class="p-3.5 border-t border-slate-700 bg-[#0b0f19] flex gap-2.5">
+              <button type="button" onclick="switchTab('voice'); toggleVoice();" class="px-3.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold">MIC</button>
+              <input id="userInput" type="text" placeholder="Ask about infrastructure, deployment errors, or runbooks..." class="flex-1 px-3.5 py-2.5 rounded-lg bg-[#111827] border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500">
+              <button type="submit" class="px-5 py-2.5 rounded-lg bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm">Send</button>
+            </form>
+          </div>
+
+          <!-- Right Rail: Approval Summary + Immutable Audit Trail -->
+          <div class="col-span-12 xl:col-span-4 flex flex-col gap-5">
+            <div class="glass rounded-2xl p-4 border-2 border-amber-500/80">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-amber-400">Human Approval Gatekeeper</span>
+                <span id="dashPendingBadge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950 text-amber-300 font-bold">0 PENDING</span>
+              </div>
+              <div id="dashApprovalBox" class="text-xs text-slate-400">No actions awaiting human sign-off.</div>
+            </div>
+
+            <div class="glass rounded-2xl p-4 flex-1 flex flex-col">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-sm font-bold text-white">Immutable Audit Trail</span>
+                <button onclick="loadAuditLogs()" class="text-xs text-blue-400 hover:underline">Refresh</button>
+              </div>
+              <div id="dashAuditList" class="flex-1 overflow-y-auto max-h-[260px] flex flex-col gap-2 text-[11px] mono text-slate-300"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE VOICE CONSOLE (Wireframe 2) -->
+      <section id="tab-voice" class="tab-panel hidden grid grid-cols-12 gap-5">
+        <div class="col-span-12 lg:col-span-8 flex flex-col gap-5">
+          <div class="glass rounded-2xl p-6 border-2 border-blue-500/80 flex flex-col items-center">
+            <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span class="text-base font-bold text-white">Bidirectional Voice Stream (WSS &rarr; FastAPI &rarr; gemini-3.8-live)</span>
+              <span id="voiceStatePill" class="px-3 py-1 rounded-lg bg-emerald-950 border border-teal-500 text-xs font-bold text-emerald-200">Standby | Barge-In Ready</span>
+            </div>
+            <!-- Waveform Visualizer -->
+            <div id="waveformBox" class="h-44 flex items-center justify-center gap-1.5 my-2"></div>
+            <div class="flex gap-3 mt-4">
+              <button id="voiceMainBtn" onclick="toggleVoice()" class="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">Start Voice Query</button>
+              <button onclick="sendTestVoice()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold text-sm">Simulate Voice Turn</button>
+            </div>
+          </div>
+
+          <div class="glass rounded-2xl p-5">
+            <div class="text-sm font-bold text-white mb-3">Live Synchronized Transcript &amp; Grounded Audio Output</div>
+            <div id="voiceTranscriptLog" class="flex flex-col gap-3 max-h-[240px] overflow-y-auto text-sm">
+              <div class="p-3 rounded-lg bg-[#1e293b] text-slate-300 text-xs">Click <b>Start Voice Query</b> (Chrome/Edge) or <b>Simulate Voice Turn</b> to stream over <code>/api/v1/agent/voice</code>.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-span-12 lg:col-span-4 glass rounded-2xl p-5 flex flex-col gap-4">
+          <div class="text-base font-bold text-teal-400">Live Session Tool Calls</div>
+          <div id="voiceToolCards" class="flex flex-col gap-3 text-xs mono">
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-emerald-500/60">
+              <div class="font-bold text-emerald-400">rag.search_authorized_knowledge()</div>
+              <div class="text-slate-300 mt-1">SQL ACL Pre-Filter Ready</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-amber-500/60">
+              <div class="font-bold text-amber-400">approval.stage_gatekeeper()</div>
+              <div class="text-slate-300 mt-1">Read-Only Safe Mode</div>
+            </div>
+          </div>
+          <div class="mt-auto p-4 rounded-xl bg-[#1e293b] border border-slate-700 text-xs mono text-slate-300 space-y-1">
+            <div class="font-bold text-white mb-1">Audio Stream Specs</div>
+            <div>Transport: WSS /api/v1/agent/voice</div>
+            <div>Primary: gemini-3.8-live</div>
+            <div>Fallback: gemini-3.8-flash</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: INCIDENT INVESTIGATION & RCA (Wireframe 3) -->
+      <section id="tab-incident" class="tab-panel hidden flex flex-col gap-5">
+        <div class="p-4 rounded-xl bg-red-950/70 border-2 border-red-500 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="text-base font-bold text-white">ACTIVE INCIDENT: INC-90412 &mdash; Checkout HTTP 502 Surge (SEV-1)</div>
+            <div class="text-xs text-red-200 mt-0.5">Click button to scrub secrets via Cloud DLP and correlate logs + git diff via gemini-4-neon.</div>
+          </div>
+          <button onclick="triggerIncidentAnalysis()" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs flex items-center gap-2">
+            <i class="fa-solid fa-bolt"></i> Run Root-Cause Triage
+          </button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <div class="col-span-12 lg:col-span-6 glass rounded-2xl p-4">
+            <div class="text-sm font-bold text-white mb-2">Correlated Telemetry Logs (DLP Scrubbed)</div>
+            <pre id="incidentLogsBox" class="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-700 text-[11px] mono text-red-300 overflow-x-auto max-h-[260px]">Click "Run Root-Cause Triage" to load and scrub sample-prod-incident.log...</pre>
+          </div>
+          <div class="col-span-12 lg:col-span-6 glass rounded-2xl p-4">
+            <div class="text-sm font-bold text-amber-400 mb-2">Correlated Git Diff (Read-Only GitHub Reference)</div>
+            <pre class="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-700 text-[11px] mono text-blue-300 overflow-x-auto max-h-[260px]">commit 4f981ab (feat: batch payout processing)
+File: src/workers/batchPayout.js
+
+  const client = await pgPool.connect();
+  try {
+    await client.query('BEGIN');
++   await processPayoutBatch(client, batch);
+    await client.query('COMMIT');
+  } catch (err) {
+-   client.release();
++   logger.error(err); // LEAK: client never released!
+  }</pre>
+          </div>
+        </div>
+
+        <div class="glass rounded-2xl p-5 border-2 border-teal-500/80 grid grid-cols-12 gap-4 items-center">
+          <div class="col-span-12 lg:col-span-8">
+            <div class="text-sm font-bold text-teal-400 mb-1">Agentic Root-Cause Synthesis &amp; Precedent Match</div>
+            <div id="incidentRcaOutput" class="text-xs text-slate-300 leading-relaxed">Run triage above to generate grounded RCA with source citations.</div>
+          </div>
+          <div class="col-span-12 lg:col-span-4 p-4 rounded-xl bg-[#1e293b] border border-amber-500/80">
+            <div class="text-xs font-bold text-amber-400 mb-1">Staged Gatekeeper Action</div>
+            <div id="incidentActionSummary" class="text-[11px] mono text-slate-300 mb-3">Awaiting triage...</div>
+            <button onclick="switchTab('approval')" class="w-full py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Open Approval Gatekeeper &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: INFRASTRUCTURE KNOWLEDGE SEARCH (Wireframe 4) -->
+      <section id="tab-search" class="tab-panel hidden flex flex-col gap-4">
+        <div class="glass rounded-2xl p-4 border-2 border-blue-500/70 flex gap-3">
+          <input id="searchInput" type="text" placeholder="Search runbooks, architecture docs, post-mortems (e.g. 'RDS connection saturation')..." class="flex-1 px-4 py-2.5 rounded-lg bg-[#0b0f19] border border-slate-700 text-sm text-white focus:outline-none">
+          <button onclick="runKnowledgeSearch()" class="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm">Hybrid Search</button>
+          <button onclick="loadDocuments()" class="px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-600">Reset</button>
+        </div>
+
+        <div id="aclStrip" class="px-4 py-2 rounded-lg bg-emerald-950/70 border border-teal-500/60 text-xs mono text-emerald-200">
+          PRE-RETRIEVAL SECURITY ACTIVE: SQL ACL Filter checking tenant_id='org_inframind' &amp; caller role
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <div id="documentsList" class="col-span-12 lg:col-span-7 flex flex-col gap-3 max-h-[540px] overflow-y-auto"></div>
+          <div class="col-span-12 lg:col-span-5 glass rounded-2xl p-5 flex flex-col gap-3">
+            <div class="text-base font-bold text-white">Ingest Runbook (DLP + RBAC ACL)</div>
+            <input id="newDocName" type="text" placeholder="Filename (e.g. eks-rollback-sop.md)" class="px-3 py-2 rounded-lg bg-[#0b0f19] border border-slate-700 text-xs text-white">
+            <select id="newDocAcl" class="px-3 py-2 rounded-lg bg-[#0b0f19] border border-slate-700 text-xs text-slate-200">
+              <option value="VIEWER,SRE_OPERATOR,SRE_APPROVER,ADMIN">Visible to All Roles (VIEWER+)</option>
+              <option value="SRE_OPERATOR,SRE_APPROVER,ADMIN">Restricted: SRE_OPERATOR+ Only</option>
+            </select>
+            <textarea id="newDocContent" rows="6" placeholder="Paste Markdown SOP (test DLP by including password=Secret123)..." class="p-3 rounded-lg bg-[#0b0f19] border border-slate-700 text-xs text-white mono"></textarea>
+            <button onclick="submitNewRunbook()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs">Scrub &amp; Index Document</button>
+            <div id="uploadStatusMsg" class="text-xs text-emerald-300 hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 5: 2-PHASE CRYPTOGRAPHIC HUMAN APPROVAL GATEKEEPER (Wireframe 5) -->
+      <section id="tab-approval" class="tab-panel hidden flex flex-col gap-5">
+        <div class="p-3.5 rounded-xl bg-amber-950/70 border-2 border-amber-500 text-xs font-bold text-amber-200">
+          OWASP LLM06 GUARDRAIL: AI models have ZERO direct write credentials. Execution requires SRE_APPROVER sign-off + step-up MFA.
+        </div>
+
+        <div class="grid grid-cols-12 gap-5">
+          <div class="col-span-12 lg:col-span-8 glass rounded-2xl p-5 border-2 border-amber-500/80 flex flex-col gap-4">
+            <div id="fullApprovalContainer" class="text-sm text-slate-300">No pending actions. Trigger Incident RCA or ask about deployment failure to stage a remediation action.</div>
+          </div>
+
+          <div class="col-span-12 lg:col-span-4 glass rounded-2xl p-5 flex flex-col gap-3">
+            <div class="text-base font-bold text-white">Approval State Machine</div>
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-blue-500 text-xs">
+              <div class="font-bold text-blue-400">1. PROPOSED_BY_GEMINI</div>
+              <div class="text-slate-300 mt-0.5">Pydantic schema validated. Zero mutation.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-amber-500 text-xs">
+              <div class="font-bold text-amber-400">2. PENDING_MFA_SIGN_OFF</div>
+              <div class="text-slate-300 mt-0.5">Locked in SQLite with 5m TTL &amp; SHA256 hash.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-teal-500 text-xs">
+              <div class="font-bold text-teal-400">3. DISPATCHED_DRY_RUN</div>
+              <div class="text-slate-300 mt-0.5">Executes only after SRE_APPROVER + MFA.</div>
+            </div>
+            <div class="p-3 rounded-xl bg-[#1e293b] border border-emerald-500 text-xs">
+              <div class="font-bold text-emerald-400">4. AUDIT_COMMITTED</div>
+              <div class="text-slate-300 mt-0.5">Persisted to append-only audit_logs table.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    let voiceWs = null;
+    let recognition = null;
+    let isRecording = false;
+    let waveTimer = null;
+
+    const TAB_TITLES = {
+      dashboard: '1. Enterprise AI Command Dashboard',
+      voice: '2. Real-Time Voice Assistant (Gemini 3.8 Live)',
+      incident: '3. Incident Investigation & Correlated Log Triage',
+      search: '4. Infrastructure Knowledge RAG Search',
+      approval: '5. 2-Phase Cryptographic Human Approval Gatekeeper',
+    };
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${name}`).classList.remove('hidden');
+      document.getElementById('headerTitle').textContent = TAB_TITLES[name];
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('bg-blue-900/70', 'border', 'border-blue-500', 'text-white', 'font-semibold');
+        b.classList.add('text-slate-400', 'font-medium');
+      });
+      const act = document.getElementById(`nav-${name}`);
+      act.classList.remove('text-slate-400', 'font-medium');
+      act.classList.add('bg-blue-900/70', 'border', 'border-blue-500', 'text-white', 'font-semibold');
+    }
+
+    function authHeaders() {
+      const role = document.getElementById('roleSelect').value;
+      return {
+        'Content-Type': 'application/json',
+        'X-Actor-Id': 'vikas.upadhyay@inframind.local',
+        'X-Tenant-Id': 'org_inframind',
+        'X-Actor-Role': role,
+      };
+    }
+
+    function safeHtml(raw) {
+      const html = String(raw || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/### (.*)/g, '<h4 class="text-sm font-bold text-white my-1">$1</h4>')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>')
+        .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-900 border border-slate-700 text-teal-300 mono text-xs">$1</code>')
+        .replace(/\n/g, '<br>');
+      return DOMPurify.sanitize(html);
+    }
+
+    function renderWaveform(active = false) {
+      const bars = [20, 38, 72, 110, 58, 130, 150, 95, 140, 165, 115, 65, 135, 155, 100, 55, 120, 80, 40, 24, 52, 95, 130, 85, 38, 22];
+      const box = document.getElementById('waveformBox');
+      box.innerHTML = bars.map(h => {
+        const dyn = active ? Math.max(20, Math.min(165, h + Math.floor(Math.random() * 40 - 20))) : Math.floor(h * 0.45);
+        return `<div class="wave-bar w-2.5 rounded-full ${dyn > 95 ? 'bg-teal-400' : 'bg-blue-500'}" style="height:${dyn}px"></div>`;
+      }).join('');
+    }
+
+    async function loadHealth() {
+      const res = await fetch('/api/v1/health/ready', { headers: authHeaders() });
+      const d = await res.json();
+      const isLive = d.live_gemini_configured;
+      document.getElementById('modeBadge').textContent = isLive ? `Live Gemini (${d.active_models.rag})` : `Sandbox (${d.active_models.rag})`;
+      document.getElementById('kpiModel').textContent = d.active_models.rag;
+      document.getElementById('kpiMode').textContent = d.inference_mode;
+      document.getElementById('kpiDocs').textContent = `${d.authorized_docs_count} Docs`;
+      document.getElementById('kpiRoleNote').textContent = `Role: ${d.actor.role}`;
+      document.getElementById('aclStrip').textContent = `PRE-RETRIEVAL SECURITY ACTIVE: SQL ACL Filter -> tenant='${d.actor.tenant}' & role='${d.actor.role}'`;
+      document.getElementById('sidebarTelemetry').innerHTML = DOMPurify.sanitize(
+        `<div>SQLite DB: HEALTHY</div><div>Auth Docs: ${d.authorized_docs_count}</div><div>Role: ${d.actor.role}</div><div>Audit: WORM Active</div>`
+      );
+    }
+
+    async function loadDocuments(override = null) {
+      let docs = override;
+      if (!docs) {
+        const res = await fetch('/api/v1/knowledge/documents', { headers: authHeaders() });
+        const d = await res.json();
+        docs = d.documents || [];
+      }
+      document.getElementById('documentsList').innerHTML = DOMPurify.sanitize(docs.map(doc => `
+        <div class="p-4 rounded-xl bg-[#111827] border border-slate-700">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="font-bold text-sm text-blue-400">${doc.filename}</span>
+            <span class="px-2 py-0.5 rounded bg-slate-800 border border-teal-500/60 text-[11px] mono text-teal-300">${doc.category}${doc.score ? ' | Score: ' + doc.score : ''}</span>
+          </div>
+          <p class="text-xs text-slate-300 whitespace-pre-line">${(doc.content || '').slice(0, 220)}</p>
+        </div>
+      `).join(''));
+    }
+
+    async function runKnowledgeSearch() {
+      const q = document.getElementById('searchInput').value.trim();
+      if (q.length < 2) return loadDocuments();
+      const res = await fetch(`/api/v1/knowledge/search?q=${encodeURIComponent(q)}`, { headers: authHeaders() });
+      const d = await res.json();
+      loadDocuments(d.results || []);
+    }
+
+    async function loadApprovals() {
+      const res = await fetch('/api/v1/approvals/pending', { headers: authHeaders() });
+      const d = await res.json();
+      const list = d.approvals || [];
+      document.getElementById('kpiPending').textContent = `${list.length} Awaiting MFA`;
+      document.getElementById('dashPendingBadge').textContent = `${list.length} PENDING`;
+      const dot = document.getElementById('navPendingDot');
+      dot.textContent = list.length;
+      dot.classList.toggle('hidden', list.length === 0);
+
+      const dashBox = document.getElementById('dashApprovalBox');
+      const fullBox = document.getElementById('fullApprovalContainer');
+      if (list.length === 0) {
+        dashBox.textContent = 'No actions awaiting human sign-off.';
+        fullBox.textContent = 'No pending actions. Trigger Incident RCA or ask about deployment failure to stage a remediation action.';
+        return;
+      }
+      const a = list[0];
+      dashBox.innerHTML = DOMPurify.sanitize(`
+        <div class="p-3 rounded-lg bg-[#111827] border border-slate-700 space-y-2">
+          <div class="font-bold text-red-400 mono">${a.action_type} [${a.risk_level}]</div>
+          <div class="text-slate-300">${a.target}</div>
+          <button onclick="switchTab('approval')" class="w-full py-1.5 rounded bg-amber-600 hover:bg-amber-500 text-white font-bold">Inspect &amp; Sign Off &rarr;</button>
+        </div>
+      `);
+      fullBox.innerHTML = DOMPurify.sanitize(`
+        <div class="flex items-center justify-between">
+          <span class="text-lg font-bold text-white">Pending Remediation #${a.action_id}</span>
+          <span class="px-2.5 py-1 rounded bg-red-950 border border-red-500 text-xs font-bold text-red-300">${a.risk_level} RISK</span>
+        </div>
+        <div class="p-4 rounded-xl bg-[#1e293b] border border-slate-700 mono text-xs text-slate-200 space-y-1">
+          <div>Action Type:   ${a.action_type}</div>
+          <div>Target:        ${a.target}</div>
+          <div>Description:   ${a.description}</div>
+          <div>Payload Hash:  ${a.payload_hash}</div>
+          <div>Expires At:    ${a.expires_at}</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-[#0b0f19] border border-slate-700 mono text-xs text-emerald-300">
+          - image: us-central1-docker.pkg.dev/inframind/payment-api:4f981ab<br>
+          + image: us-central1-docker.pkg.dev/inframind/payment-api:8e210bc
+        </div>
+        <div class="flex flex-col gap-2">
+          <label class="text-xs font-bold text-amber-400">Step-Up MFA Verification Code (demo: 482917):</label>
+          <input id="mfaInput" type="text" value="482917" class="max-w-xs px-3 py-2 rounded-lg bg-[#0b0f19] border-2 border-amber-500 text-sm text-white mono">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="decideAction('${a.action_id}', true)" class="py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 border border-emerald-400 text-white font-bold text-sm">Authorize &amp; Dispatch Rollback</button>
+          <button onclick="decideAction('${a.action_id}', false)" class="py-2.5 rounded-xl bg-red-900/80 hover:bg-red-800 border border-red-500 text-white font-bold text-sm">Reject &amp; Halt Action</button>
+        </div>
+      `);
+    }
+
+    async function decideAction(actionId, approved) {
+      const mfa_code = (document.getElementById('mfaInput') || {}).value || '';
+      const res = await fetch(`/api/v1/approvals/${actionId}/decision`, {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ approved, mfa_code, notes: 'Verified via Gatekeeper UI' }),
+      });
+      const d = await res.json();
+      await loadApprovals();
+      await loadAuditLogs();
+      const fullBox = document.getElementById('fullApprovalContainer');
+      fullBox.innerHTML = DOMPurify.sanitize(
+        `<div class="p-4 rounded-xl ${res.ok ? 'bg-emerald-950/70 border border-emerald-500 text-emerald-200' : 'bg-red-950/70 border border-red-500 text-red-200'} text-sm font-semibold">${res.ok ? d.details : 'Blocked (' + res.status + '): ' + d.detail}</div>`
+      );
+    }
+
+    async function loadAuditLogs() {
+      const res = await fetch('/api/v1/audit/logs', { headers: authHeaders() });
+      const d = await res.json();
+      const rows = (d.audit_logs || []).slice(0, 10);
+      document.getElementById('dashAuditList').innerHTML = DOMPurify.sanitize(rows.map(r =>
+        `<div class="p-2 rounded-lg bg-[#1e293b] border border-slate-700">${r.created_at.slice(11, 19)} | ${r.actor_role} | ${r.event_type}<br><span class="text-teal-300">${r.model_used} -> ${r.status}</span></div>`
+      ).join(''));
+    }
+
+    function appendChat(role, text, refs = [], meta = '') {
+      const box = document.getElementById('chatMessages');
+      const isUser = role === 'user';
+      const div = document.createElement('div');
+      div.className = `p-3.5 rounded-xl text-sm max-w-[90%] ${isUser ? 'ml-auto bg-blue-900/60 border border-blue-500 text-white' : 'bg-[#1e293b] border border-slate-700 text-slate-200'}`;
+      const cHtml = refs.length ? `<div class="mt-2 pt-2 border-t border-slate-700 text-[11px] mono text-teal-300">Citations: ${refs.map(r => r.filename).join(', ')}</div>` : '';
+      const mHtml = meta ? `<div class="text-[10px] text-slate-400 mt-1">${meta}</div>` : '';
+      div.innerHTML = DOMPurify.sanitize(`${safeHtml(text)}${cHtml}${mHtml}`);
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleSend(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById('userInput');
+      const query = inp.value.trim();
+      if (!query) return;
+      inp.value = '';
+      appendChat('user', query);
+      const res = await fetch('/api/v1/agent/query', { method: 'POST', headers: authHeaders(), body: JSON.stringify({ query }) });
+      const d = await res.json();
+      if (!res.ok) return appendChat('agent', `Error (${res.status}): ${d.detail}`);
+      appendChat('agent', d.answer, d.references || [], `${d.model_used} [${d.mode}]`);
+      await loadApprovals();
+      await loadAuditLogs();
+    }
+
+    function quickPrompt(txt) {
+      document.getElementById('userInput').value = txt;
+      handleSend();
+    }
+
+    async function triggerIncidentAnalysis() {
+      const res = await fetch('/api/v1/incidents/analyze', { method: 'POST', headers: authHeaders(), body: JSON.stringify({}) });
+      const d = await res.json();
+      if (!res.ok) {
+        document.getElementById('incidentRcaOutput').textContent = `Blocked (${res.status}): ${d.detail}`;
+        return;
+      }
+      document.getElementById('incidentLogsBox').textContent = d.scrubbed_logs;
+      document.getElementById('incidentRcaOutput').innerHTML = safeHtml(d.analysis);
+      document.getElementById('incidentActionSummary').textContent = d.action_required
+        ? `${d.action_required.action_type} (${d.action_required.risk_level}) -> ${d.action_required.target}`
+        : 'No mutation action required.';
+      await loadApprovals();
+      await loadAuditLogs();
+    }
+
+    async function submitNewRunbook() {
+      const filename = document.getElementById('newDocName').value.trim();
+      const content = document.getElementById('newDocContent').value.trim();
+      const acl_roles = document.getElementById('newDocAcl').value.split(',');
+      if (!filename || content.length < 10) return alert('Provide filename and content (min 10 chars).');
+      const res = await fetch('/api/v1/knowledge/upload', {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify({ filename, category: 'Runbook', content, acl_roles }),
+      });
+      const d = await res.json();
+      const msg = document.getElementById('uploadStatusMsg');
+      msg.classList.remove('hidden');
+      msg.textContent = res.ok ? `Indexed ${d.document.filename} (DLP Redactions: ${d.document.dlp_redactions})` : d.detail;
+      await refreshAll();
+    }
+
+    function ensureVoiceWs() {
+      const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+      if (!voiceWs || voiceWs.readyState !== 1) {
+        voiceWs = new WebSocket(`${proto}://${location.host}/api/v1/agent/voice`);
+        voiceWs.onmessage = async (ev) => {
+          const d = JSON.parse(ev.data);
+          const log = document.getElementById('voiceTranscriptLog');
+          const el = document.createElement('div');
+          el.className = 'p-3 rounded-lg bg-[#1e293b] border border-teal-500 text-xs text-slate-200';
+          el.innerHTML = DOMPurify.sanitize(`<b class="text-teal-300">${d.model_used}:</b><br>${safeHtml(d.answer)}`);
+          log.appendChild(el);
+          log.scrollTop = log.scrollHeight;
+          await loadApprovals();
+          await loadAuditLogs();
+        };
+      }
+    }
+
+    function sendTestVoice() {
+      ensureVoiceWs();
+      const q = 'Explain RDS connection saturation runbook';
+      const log = document.getElementById('voiceTranscriptLog');
+      const u = document.createElement('div');
+      u.className = 'p-2.5 rounded-lg bg-blue-950 border border-blue-500 text-xs text-white';
+      u.textContent = `ENGINEER (Simulated Voice): "${q}"`;
+      log.appendChild(u);
+      setTimeout(() => { if (voiceWs && voiceWs.readyState === 1) voiceWs.send(JSON.stringify({ transcript: q })); }, 250);
+    }
+
+    function toggleVoice() {
+      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+        return sendTestVoice();
+      }
+      const btn = document.getElementById('voiceMainBtn');
+      const pill = document.getElementById('voiceStatePill');
+      if (isRecording && recognition) return recognition.stop();
+      ensureVoiceWs();
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SR();
+      recognition.lang = 'en-US';
+      recognition.onstart = () => {
+        isRecording = true;
+        btn.textContent = 'Stop Listening';
+        btn.classList.replace('bg-blue-600', 'bg-red-600');
+        pill.textContent = 'Listening PCM16 | Barge-In ACTIVE';
+        waveTimer = setInterval(() => renderWaveform(true), 200);
+      };
+      recognition.onresult = (ev) => {
+        const transcript = ev.results[0][0].transcript;
+        const log = document.getElementById('voiceTranscriptLog');
+        const u = document.createElement('div');
+        u.className = 'p-2.5 rounded-lg bg-blue-950 border border-blue-500 text-xs text-white';
+        u.textContent = `ENGINEER (Audio): "${transcript}"`;
+        log.appendChild(u);
+        if (voiceWs && voiceWs.readyState === 1) voiceWs.send(JSON.stringify({ transcript }));
+      };
+      recognition.onend = () => {
+        isRecording = false;
+        btn.textContent = 'Start Voice Query';
+        btn.classList.replace('bg-red-600', 'bg-blue-600');
+        pill.textContent = 'Standby | Barge-In Ready';
+        if (waveTimer) clearInterval(waveTimer);
+        renderWaveform(false);
+      };
+      recognition.start();
+    }
+
+    async function refreshAll() {
+      await Promise.all([loadHealth(), loadDocuments(), loadApprovals(), loadAuditLogs()]);
+    }
+
+    renderWaveform(false);
+    refreshAll();
+  </script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+2026-11-28T14:10:02.102Z [payment-api-pod-7b94cf67-89wx2] [ERROR] [Knex/PostgreSQL] error: remaining connection slots are reserved for non-replication superuser connections
+    at Parser.parseErrorMessage (/app/node_modules/pg-protocol/dist/parser.js:287:98)
+    at Connection.handlePacket (/app/node_modules/pg-protocol/dist/connection.js:126:24)
+2026-11-28T14:10:03.411Z [payment-api-pod-7b94cf67-89wx2] [FATAL] Database connection acquisition timeout (poolSize=50, activeConnections=50, waitingRequests=142)
+2026-11-28T14:10:05.882Z [ingress-nginx] 502 Bad Gateway - POST /api/v1/payments/checkout - client 192.168.4.12 upstream payment-api:3000
+2026-11-28T14:10:06.110Z [auth-service-pod-5847cd99-44lk9] [WARN] Auth token refresh queue backing up: 412 pending verification jobs
+2026-11-28T14:10:12.301Z [kubernetes-event-exporter] Pod payment-api-pod-7b94cf67-89wx2 liveness probe failed: HTTP probe failed with statuscode: 500
+2026-11-28T14:10:14.505Z [git-deploy-tracker] Recent deployment deployed 8 minutes ago: commit 4f981ab "feat: batch payout processing without client.release() in catch block"

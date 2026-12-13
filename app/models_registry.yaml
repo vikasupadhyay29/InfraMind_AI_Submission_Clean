@@ -1,0 +1,42 @@
+version: "2026.11.28"
+provider: "google-genai"
+use_vertex_ai: false
+
+workloads:
+  general_rag:
+    primary: "gemini-3.8-flash"
+    fallback: "gemini-3.5-flash-lite"
+    temperature: 0.2
+    max_output_tokens: 1536
+    timeout_seconds: 15.0
+
+  incident_rca:
+    primary: "gemini-4-neon"
+    fallback: "gemini-3.8-flash"
+    temperature: 0.1
+    max_output_tokens: 2048
+    timeout_seconds: 20.0
+
+  security_audit:
+    primary: "gemini-4-argon"
+    fallback: "gemini-4-neon"
+    temperature: 0.1
+    max_output_tokens: 2048
+    timeout_seconds: 30.0
+
+  classification:
+    primary: "gemini-3.5-flash-lite"
+    fallback: "gemini-3.8-flash"
+    temperature: 0.0
+    max_output_tokens: 512
+    timeout_seconds: 8.0
+
+  voice_live:
+    primary: "gemini-3.8-live"
+    fallback: "gemini-3.8-flash"
+    timeout_seconds: 30.0
+
+  text_embedding:
+    primary: "gemini-embedding-001"
+    dimensions: 768
+    timeout_seconds: 10.0
